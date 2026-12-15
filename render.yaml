@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: clinic-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build:deploy
+    startCommand: npm run start:deploy
+    healthCheckPath: /api/test
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: FRONTEND_URL
+        sync: false
+      - key: USER_FRONTEND_URL
+        sync: false
+      - key: MIDTRANS_IS_PRODUCTION
+        value: "false"
