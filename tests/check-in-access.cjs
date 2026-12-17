@@ -47,12 +47,18 @@ async function run() {
       let error;
       const res = { status: value => { status = value; return res; }, json: value => { body = value; } };
       await handler({ headers: { authorization: `Bearer ${patient}` }, body: { doctorId: 'doctor', patientId: 'patient' } }, res, value => { error = value; });
-      assert.equal(error, undefined);
-      assert.equal(status, 200);
-      assert.equal(body.data.id, 'existing');
+      if (handler === checkInPatient) {
+        assert.equal(error?.statusCode, 409);
+        assert.match(error.message, /antrean aktif/i);
+        assert.equal(body, undefined);
+      } else {
+        assert.equal(error, undefined);
+        assert.equal(status, 200);
+        assert.equal(body.data.id, 'existing');
+      }
     }
     assert.equal(lockCalls, 2);
-    console.log('Passed: registration authorization and duplicate reuse on patient/staff check-in');
+    console.log('Passed: registration authorization, patient duplicate rejection and staff visit reuse');
   } finally {
     server.close();
     await prisma.$disconnect();
