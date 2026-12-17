@@ -6,6 +6,7 @@ const { test, after } = require("node:test");
 process.env.DATABASE_URL = "postgresql://test:test@127.0.0.1:1/test";
 process.env.JWT_SECRET = "notification-test-secret";
 process.env.MIDTRANS_SERVER_KEY = "notification-test-key";
+process.env.MIDTRANS_SIGNATURE_SECRET_KEY = "different-signature-secret";
 process.env.MIDTRANS_IS_PRODUCTION = "false";
 
 const { env } = require("../src/config/env.ts");
@@ -22,7 +23,7 @@ function signedPayload(orderId) {
     transaction_status: "settlement"
   };
   payload.signature_key = crypto.createHash("sha512")
-    .update(payload.order_id + payload.status_code + payload.gross_amount + env.MIDTRANS_SERVER_KEY)
+    .update(payload.order_id + payload.status_code + payload.gross_amount + env.MIDTRANS_SIGNATURE_SECRET_KEY)
     .digest("hex");
   return payload;
 }
@@ -34,6 +35,29 @@ const cases = [
   { name: "does not acknowledge test prefixes specially in Production", probe: true, production: true, signature: "valid", expectedStatus: 404, expectedLookups: 1 },
   { name: "preserves invoice lookup for ordinary Sandbox notifications", probe: false, production: false, signature: "valid", expectedStatus: 404, expectedLookups: 1 }
 ];
+
+test("rejects notifications when the signature secret is missing", async () => {
+  const originalSecret = env.MIDTRANS_SIGNATURE_SECRET_KEY;
+  const payload = signedPayload("payment_notif_test_missing_secret");
+  env.MIDTRANS_SIGNATURE_SECRET_KEY = "";
+  try {
+    let status;
+    await handleMidtransNotification({ body: payload }, { json() { status = 200; } }, (error) => { status = error.statusCode; });
+    assert.equal(status, 500);
+  } finally {
+    env.MIDTRANS_SIGNATURE_SECRET_KEY = originalSecret;
+  }
+});
+
+test("rejects a signature generated with the API server key", async () => {
+  const payload = signedPayload("payment_notif_test_server_key");
+  payload.signature_key = crypto.createHash("sha512")
+    .update(payload.order_id + payload.status_code + payload.gross_amount + env.MIDTRANS_SERVER_KEY)
+    .digest("hex");
+  let status;
+  await handleMidtransNotification({ body: payload }, { json() { status = 200; } }, (error) => { status = error.statusCode; });
+  assert.equal(status, 401);
+});
 
 for (const scenario of cases) {
   test(scenario.name, async () => {

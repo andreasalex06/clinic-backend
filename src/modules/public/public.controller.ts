@@ -134,7 +134,7 @@ function verifyMidtransSignature(payload: {
     payload.order_id +
     payload.status_code +
     payload.gross_amount +
-    env.MIDTRANS_SERVER_KEY;
+    env.MIDTRANS_SIGNATURE_SECRET_KEY;
   const signature = crypto
     .createHash("sha512")
     .update(signatureSource)
@@ -672,8 +672,8 @@ export async function syncMidtransPayment(req: Request, res: Response, next: Nex
 
 export async function handleMidtransNotification(req: Request, res: Response, next: NextFunction) {
   try {
-    if (!env.MIDTRANS_SERVER_KEY) {
-      throw new AppError("Konfigurasi Midtrans sandbox belum tersedia", 500);
+    if (!env.MIDTRANS_SIGNATURE_SECRET_KEY) {
+      throw new AppError("Signature Secret Key Midtrans belum dikonfigurasi", 500);
     }
 
     const payload = req.body as {

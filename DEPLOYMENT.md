@@ -67,8 +67,10 @@ Preview domain Vercel tidak otomatis diizinkan CORS: gunakan domain production.
 
 ## 5. Midtrans Sandbox
 
-Tambahkan MIDTRANS_SERVER_KEY dan MIDTRANS_CLIENT_KEY di environment Render dari
-akun Sandbox sendiri. Pertahankan MIDTRANS_IS_PRODUCTION=false. Set Payment
+Tambahkan MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY, dan MIDTRANS_SIGNATURE_SECRET_KEY
+di environment Render dari akun Sandbox yang sama. Server Key digunakan untuk
+permintaan API, sedangkan Signature Secret Key memverifikasi notifikasi pembayaran.
+Pertahankan MIDTRANS_IS_PRODUCTION=false. Set Payment
 Notification URL di Midtrans:
 
 ```text
